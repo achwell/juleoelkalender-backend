@@ -1,7 +1,10 @@
 package no.juleoelkalender.controller
 
+import jakarta.validation.Valid
 import no.juleoelkalender.exception.NotFoundException
+import no.juleoelkalender.model.CreatePasswordChangeRequest
 import no.juleoelkalender.model.PasswordChangeRequest
+import no.juleoelkalender.model.UpdatePasswordChangeRequest
 import no.juleoelkalender.model.User
 import no.juleoelkalender.service.PasswordChangeRequestService
 import no.juleoelkalender.service.UserService
@@ -15,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.net.URISyntaxException
@@ -42,19 +46,20 @@ class PasswordChangeController(
     @PostMapping
     @PreAuthorize("isAnonymous()")
     @Throws(URISyntaxException::class)
+    @ResponseStatus(HttpStatus.CREATED)
     fun createPasswordChangeRequest(
-        @RequestBody passwordChangeRequest: PasswordChangeRequest
+        @Valid @RequestBody request: CreatePasswordChangeRequest
     ): ResponseEntity<PasswordChangeRequest> {
-        return ResponseEntity.created(URI("/changepassword")).body(passwordChangeRequestService.create(passwordChangeRequest))
+        return ResponseEntity.created(URI("/changepassword")).body(passwordChangeRequestService.create(request.toPasswordChangeRequest()))
     }
 
     @PutMapping(path = ["/{id}"])
-    @PreAuthorize("isAnonymous()")
+    @PreAuthorize("hasAuthority('user:update_other')")
     fun updatePasswordChangeRequest(
         @PathVariable id: UUID,
-        @RequestBody passwordChangeRequest: PasswordChangeRequest
+        @Valid @RequestBody request: UpdatePasswordChangeRequest
     ): ResponseEntity<PasswordChangeRequest> {
-        val updated = passwordChangeRequestService.update(id, passwordChangeRequest)
+        val updated = passwordChangeRequestService.update(id, request)
             ?: throw NotFoundException("Password change request with id $id not found")
         return ResponseEntity.ok(updated)
     }
@@ -70,8 +75,9 @@ class PasswordChangeController(
 
     @DeleteMapping(path = ["/{id}"])
     @PreAuthorize("isAnonymous()")
-    fun deletePasswordChangeRequest(@PathVariable id: UUID): ResponseEntity<Boolean> {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deletePasswordChangeRequest(@PathVariable id: UUID): ResponseEntity<Void> {
         passwordChangeRequestService.delete(id)
-        return ResponseEntity(HttpStatus.NO_CONTENT)
+        return ResponseEntity.noContent().build()
     }
 }

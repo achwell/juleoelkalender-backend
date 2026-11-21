@@ -56,7 +56,7 @@ internal class DeviceServiceTest {
     @Test
     fun testCreateDevice() {
         every { userRepository.getReferenceById(any()) } returns deviceEntity.user
-        every { deviceRepository.save(any()) } returns deviceEntity
+        every { deviceRepository.save(match { it.id == null }) } returns deviceEntity
         val result = testSubject.create(device)
         assertAll(
             { assertNotNull(result) },

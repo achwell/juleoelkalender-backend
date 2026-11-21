@@ -8,11 +8,13 @@ import no.juleoelkalender.mappers.CalendarMapper
 import no.juleoelkalender.mappers.CalendarTokenMapper
 import no.juleoelkalender.model.Calendar
 import no.juleoelkalender.model.CalendarWithBeer
+import no.juleoelkalender.model.UpdateCalendarRequest
 import no.juleoelkalender.repository.CalendarRepository
 import no.juleoelkalender.repository.UserRepository
 import no.juleoelkalender.service.CalendarService
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 import kotlin.jvm.optionals.getOrNull
 
@@ -23,16 +25,19 @@ class CalendarServiceImpl(
     private val calendarTokenMapper: CalendarTokenMapper
 ) : BaseServiceImpl<UUID, Calendar, CalendarEntity>(calendarRepository, mapper), CalendarService {
 
+    @get:Transactional(readOnly = true)
     override val all: Set<Calendar>
         get() = repository.findAll().map { mapper.entityToModel(it) }.toSet()
 
     override fun countActiveCalendarsForYear(year: Int): Long =
         calendarRepository.countByArchivedFalseAndYear(year)
 
+    @Transactional(readOnly = true)
     override fun getById(id: UUID): Calendar? {
         return repository.findById(id).map { mapper.entityToModel(it) }.getOrNull()
     }
 
+    @Transactional(readOnly = true)
     override fun getCalendarWithBeers(calendarId: UUID): Set<CalendarWithBeer> {
         val calendar = repository.findById(calendarId).getOrNull() ?: return emptySet()
         val beerCalendars = calendar.beerCalendars.map(beerCalendarMapper::entityToModel).toSet()
@@ -46,7 +51,17 @@ class CalendarServiceImpl(
         }.toSet()
     }
 
-    override fun mapModelToEntity(model: Calendar, entity: CalendarEntity) {
+    override fun preCreate(model: Calendar): CalendarEntity =
+        mapper.modelToEntity(model).apply { id = null }
+
+    @Transactional
+    override fun update(id: UUID, request: UpdateCalendarRequest): Calendar? =
+        updateEntity(id) { applyUpdate(request, it) }
+
+    override fun mapModelToEntity(model: Calendar, entity: CalendarEntity) =
+        applyUpdate(UpdateCalendarRequest(model.name, model.year, model.published, model.archived), entity)
+
+    private fun applyUpdate(model: UpdateCalendarRequest, entity: CalendarEntity) {
         entity.name = model.name
         entity.archived = model.archived
         entity.published = model.published

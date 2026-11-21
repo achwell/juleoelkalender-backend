@@ -2,6 +2,8 @@ package no.juleoelkalender
 
 import jakarta.persistence.EntityNotFoundException
 import jakarta.validation.ConstraintViolationException
+import no.juleoelkalender.entity.BEER_CALENDAR_BEER_FOREIGN_KEY
+import no.juleoelkalender.entity.BEER_CALENDAR_SLOT_CONSTRAINT
 import no.juleoelkalender.exception.ConflictException
 import no.juleoelkalender.exception.InvalidTokenException
 import no.juleoelkalender.exception.NotFoundException
@@ -19,8 +21,10 @@ import org.springframework.security.core.AuthenticationException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import org.hibernate.exception.ConstraintViolationException as DatabaseConstraintViolationException
 
 @RestControllerAdvice
 
@@ -32,15 +36,30 @@ class RestResponseEntityExceptionHandler : ResponseEntityExceptionHandler() {
         handleExceptionInternal(ex, "Ikke sammenheng mellom inputdata", HttpHeaders(), HttpStatus.BAD_REQUEST, request)
 
     @ExceptionHandler(DataIntegrityViolationException::class)
-    fun handleBadRequest(ex: DataIntegrityViolationException, request: WebRequest): ResponseEntity<in Any>? =
-        handleExceptionInternal(ex, "Kan ikke tolke inputdata", HttpHeaders(), HttpStatus.BAD_REQUEST, request)
+    fun handleBadRequest(ex: DataIntegrityViolationException, request: WebRequest): ResponseEntity<in Any>? {
+        val constraint = generateSequence<Throwable>(ex) { it.cause }
+            .filterIsInstance<DatabaseConstraintViolationException>()
+            .firstOrNull()?.constraintName
+            ?.substringAfterLast('.')?.trim('"', '`')
+        if (constraint != null && (constraint.equals(BEER_CALENDAR_SLOT_CONSTRAINT, ignoreCase = true) ||
+                    constraint.startsWith("${BEER_CALENDAR_SLOT_CONSTRAINT}_INDEX_", ignoreCase = true))
+        ) {
+            return handleExceptionInternal(ex, "Kalenderluka er allerede opptatt", HttpHeaders(), HttpStatus.CONFLICT, request)
+        }
+        if (constraint.equals(BEER_CALENDAR_BEER_FOREIGN_KEY, ignoreCase = true) &&
+            request is ServletWebRequest && request.request.method == "DELETE"
+        ) {
+            return handleExceptionInternal(ex, "Ølet er plassert i en kalender", HttpHeaders(), HttpStatus.CONFLICT, request)
+        }
+        return handleExceptionInternal(ex, "Kan ikke tolke inputdata", HttpHeaders(), HttpStatus.BAD_REQUEST, request)
+    }
 
     public override fun handleHttpMessageNotReadable(ex: HttpMessageNotReadableException, headers: HttpHeaders, status: HttpStatusCode, request: WebRequest): ResponseEntity<in Any>? =
         // ex.getCause() instanceof JsonMappingException, JsonParseException // for additional information later on
         handleExceptionInternal(ex, "Kan ikke lese innputdata", headers, HttpStatus.BAD_REQUEST, request)
 
     public override fun handleMethodArgumentNotValid(ex: MethodArgumentNotValidException, headers: HttpHeaders, status: HttpStatusCode, request: WebRequest): ResponseEntity<in Any>? =
-        handleExceptionInternal(ex, "Ikke tillatt metode", headers, HttpStatus.BAD_REQUEST, request)
+        handleExceptionInternal(ex, "Ugyldige felt i forespørselen", headers, HttpStatus.BAD_REQUEST, request)
 
     // 401
     @ExceptionHandler(value = [UserExistException::class])

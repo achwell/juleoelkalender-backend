@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 @Component
 class BeerMapper(private val userWithoutChildrenMapper: UserWithoutChildrenMapper) : BaseMapper<Beer, BeerEntity> {
     override fun entityToModel(entity: BeerEntity): Beer = Beer(
-        entity.id, entity.name, entity.style,
+        requireNotNull(entity.id), entity.name, entity.style,
         entity.description, entity.abv, entity.ibu, entity.ebc,
         entity.recipe, entity.untapped, entity.brewedDate,
         entity.bottleDate, entity.archived,
@@ -30,7 +30,7 @@ class BeerMapper(private val userWithoutChildrenMapper: UserWithoutChildrenMappe
     )
 
     private fun mapReview(r: ReviewEntity): ReviewWithoutChildren = ReviewWithoutChildren(
-        r.id, r.ratingLabel, r.ratingLooks,
+        requireNotNull(r.id), r.ratingLabel, r.ratingLooks,
         r.ratingSmell, r.ratingTaste, r.ratingFeel, r.ratingOverall,
         r.comment, r.createdAt
     )

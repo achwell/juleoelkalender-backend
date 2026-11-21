@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
 @Component
 class CalendarTokenMapper : BaseMapper<CalendarToken, CalendarTokenEntity> {
     override fun entityToModel(entity: CalendarTokenEntity): CalendarToken = CalendarToken(
-        entity.id, entity.token,
+        requireNotNull(entity.id), entity.token,
         entity.name, entity.active
     )
 

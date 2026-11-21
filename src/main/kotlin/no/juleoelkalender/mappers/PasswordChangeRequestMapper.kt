@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
 @Component
 class PasswordChangeRequestMapper : BaseMapper<PasswordChangeRequest, PasswordChangeRequestEntity> {
     override fun entityToModel(entity: PasswordChangeRequestEntity): PasswordChangeRequest = PasswordChangeRequest(
-        entity.id,
+        requireNotNull(entity.id),
         entity.token, entity.email,
         entity.created
     )

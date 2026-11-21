@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletRequest
 import no.juleoelkalender.config.JwtService
 import no.juleoelkalender.config.MailProperties
 import no.juleoelkalender.entity.CalendarTokenEntity
-import no.juleoelkalender.entity.RoleNameEntity
 import no.juleoelkalender.entity.UserEntity
 import no.juleoelkalender.exception.InvalidTokenException
 import no.juleoelkalender.exception.NotFoundException
@@ -17,6 +16,7 @@ import no.juleoelkalender.model.AuthenticationRequest
 import no.juleoelkalender.model.AuthenticationResponse
 import no.juleoelkalender.model.CalendarToken
 import no.juleoelkalender.model.RegisterRequest
+import no.juleoelkalender.model.RoleName
 import no.juleoelkalender.model.User
 import no.juleoelkalender.model.externalauth.FacebookAuthenticationRequest
 import no.juleoelkalender.model.externalauth.GoogleAuthenticationRequest
@@ -27,6 +27,7 @@ import no.juleoelkalender.service.AuthenticationService
 import no.juleoelkalender.service.EmailService
 import no.juleoelkalender.service.UserService
 import no.juleoelkalender.utils.ResourceReader.asString
+import no.juleoelkalender.utils.afterCommit
 import org.apache.commons.lang3.RandomStringUtils
 import org.apache.hc.client5.http.classic.methods.HttpGet
 import org.apache.hc.client5.http.impl.classic.HttpClientBuilder
@@ -42,6 +43,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.io.IOException
 import java.time.ZonedDateTime
 
@@ -56,6 +58,7 @@ class AuthenticationServiceImpl(
 ) : AuthenticationService {
 
     @Throws(MessagingException::class)
+    @Transactional
     override fun register(request: RegisterRequest): AuthenticationResponse {
         val now = ZonedDateTime.now()
         val calendarToken = requireCalendarToken(request.calendarToken)
@@ -65,10 +68,11 @@ class AuthenticationServiceImpl(
             ?: createRegisteredUser(request, calendarToken, userRepository.count() == 0L, now)
 
         val user = toUserWithActiveTokens(savedUser)
-        sendWelcomeEmail(user, now)
+        afterCommit { sendWelcomeEmail(user, now) }
         return responseWithToken(user)
     }
 
+    @Transactional
     override fun authenticate(request: AuthenticationRequest): AuthenticationResponse {
         authenticateCredentials(request.email, request.password)
         val userEntity = findUserByEmail(request.email)
@@ -77,6 +81,7 @@ class AuthenticationServiceImpl(
         return responseWithToken(toUserWithActiveTokens(userRepository.save(userEntity)))
     }
 
+    @Transactional
     override fun facebookAuthenticate(request: FacebookAuthenticationRequest): AuthenticationResponse {
         val now = ZonedDateTime.now()
         val existingUser = getExistingUser(request)
@@ -88,7 +93,7 @@ class AuthenticationServiceImpl(
             return responseWithToken(saveFacebookLogin(existingUser, now))
         }
 
-        val role = requireRole(if (isFirstUser()) RoleNameEntity.ROLE_MASTER else RoleNameEntity.ROLE_USER)
+        val role = requireRole(if (isFirstUser()) RoleName.ROLE_MASTER else RoleName.ROLE_USER)
         val user = User(
             null, request.firstName, request.middleName,
             request.lastName, request.email, "", null, roleMapper.entityToModel(role),
@@ -99,6 +104,7 @@ class AuthenticationServiceImpl(
         return completeExternalRegistration(user)
     }
 
+    @Transactional
     override fun googleAuthenticate(request: GoogleAuthenticationRequest): AuthenticationResponse {
         val now = ZonedDateTime.now()
         val userEntity = userRepository.findByEmailIgnoreCase(request.email)
@@ -111,7 +117,7 @@ class AuthenticationServiceImpl(
             return responseWithToken(toUserWithActiveTokens(userRepository.save(userEntity)))
         }
 
-        val role = requireRole(if (isFirstUser()) RoleNameEntity.ROLE_MASTER else RoleNameEntity.ROLE_USER)
+        val role = requireRole(if (isFirstUser()) RoleName.ROLE_MASTER else RoleName.ROLE_USER)
         val user = User(
             null, request.givenName, null, request.familyName,
             request.email, "", null, roleMapper.entityToModel(role), false, mutableSetOf(), mutableSetOf(),
@@ -121,6 +127,7 @@ class AuthenticationServiceImpl(
         return completeExternalRegistration(user)
     }
 
+    @Transactional(readOnly = true)
     override fun refresh(request: HttpServletRequest): AuthenticationResponse {
         val token = extractBearerToken(request) ?: return emptyAuthenticationResponse()
         val userEmail = jwtService.extractUsername(token) ?: throw BadCredentialsException(INVALID_TOKEN_MESSAGE)
@@ -135,6 +142,7 @@ class AuthenticationServiceImpl(
         }
     }
 
+    @Transactional
     override fun addtoken(request: AddTokenRequest) {
         val userEntity = findUserByEmail(request.email)
         val token = requireCalendarToken(request.token)
@@ -148,7 +156,7 @@ class AuthenticationServiceImpl(
         isFirstUser: Boolean,
         now: ZonedDateTime
     ): UserEntity {
-        val role = requireRole(if (isFirstUser) RoleNameEntity.ROLE_MASTER else RoleNameEntity.ROLE_USER)
+        val role = requireRole(if (isFirstUser) RoleName.ROLE_MASTER else RoleName.ROLE_USER)
         return userRepository.save(
             UserEntity(
                 id = null,
@@ -221,7 +229,7 @@ class AuthenticationServiceImpl(
             ?: throw InvalidTokenException("Ugyldig token")
     }
 
-    private fun requireRole(roleName: RoleNameEntity) = roleRepository.findRoleEntityByName(roleName)
+    private fun requireRole(roleName: RoleName) = roleRepository.findRoleEntityByName(roleName)
         ?: throw NotFoundException("Role $roleName not found")
 
     private fun isFirstUser(): Boolean = userRepository.count() == 0L

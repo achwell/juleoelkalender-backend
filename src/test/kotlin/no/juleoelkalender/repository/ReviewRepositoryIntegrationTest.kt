@@ -8,8 +8,8 @@ import no.juleoelkalender.entity.CalendarEntity
 import no.juleoelkalender.entity.CalendarTokenEntity
 import no.juleoelkalender.entity.ReviewEntity
 import no.juleoelkalender.entity.RoleEntity
-import no.juleoelkalender.entity.RoleNameEntity
 import no.juleoelkalender.entity.UserEntity
+import no.juleoelkalender.model.RoleName
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -48,7 +48,7 @@ class ReviewRepositoryIntegrationTest {
         repository = JpaRepositoryFactory(entityManager).getRepository(ReviewRepository::class.java)
         beerCalendarRepository = JpaRepositoryFactory(entityManager).getRepository(BeerCalendarRepository::class.java)
 
-        val role = persist(RoleEntity(UUID.randomUUID(), RoleNameEntity.ROLE_USER, mutableSetOf(), mutableSetOf()))
+        val role = persist(RoleEntity(UUID.randomUUID(), RoleName.ROLE_USER, mutableSetOf(), mutableSetOf()))
         reviewer = user("first@example.no", role)
         otherReviewer = user("second@example.no", role)
         token = token("first")
@@ -86,11 +86,11 @@ class ReviewRepositoryIntegrationTest {
     fun calendarTokenQueryIncludesAllItsCalendarsAndExcludesOtherTokens() {
         assertEquals(
             reviews.take(4).map { it.id }.toSet(),
-            repository.findByCalendar_CalendarToken_Id(token.id).map { it.id }.toSet()
+            repository.findByCalendar_CalendarToken_Id(requireNotNull(token.id)).map { it.id }.toSet()
         )
         assertEquals(
             listOf(reviews.last().id),
-            repository.findByCalendar_CalendarToken_Id(otherToken.id).map { it.id })
+            repository.findByCalendar_CalendarToken_Id(requireNotNull(otherToken.id)).map { it.id })
     }
 
     @Test
@@ -105,11 +105,11 @@ class ReviewRepositoryIntegrationTest {
     fun beerQueryIncludesAllCalendarsAndReviewersButExcludesOtherBeers() {
         assertEquals(
             reviews.filter { it.beer.id == beer.id }.map { it.id }.toSet(),
-            repository.findByBeer_Id(beer.id).map { it.id }.toSet()
+            repository.findByBeer_Id(requireNotNull(beer.id)).map { it.id }.toSet()
         )
         assertEquals(
             listOf(reviews[1].id),
-            repository.findByBeer_Id(otherBeer.id).map { it.id })
+            repository.findByBeer_Id(requireNotNull(otherBeer.id)).map { it.id })
     }
 
     @Test
@@ -127,7 +127,7 @@ class ReviewRepositoryIntegrationTest {
     fun exactQueryMatchesBeerCalendarAndReviewerTogether() {
         for (expected in reviews) {
             val actual = repository.findByBeerAndCalendarAndUser(
-                entityManager.getReference(BeerEntity::class.java, expected.beer.id),
+                entityManager.getReference(BeerEntity::class.java, requireNotNull(expected.beer.id)),
                 entityManager.getReference(CalendarEntity::class.java, expected.calendar.id),
                 entityManager.getReference(UserEntity::class.java, expected.user.id)
             )
@@ -139,7 +139,7 @@ class ReviewRepositoryIntegrationTest {
     fun exactQueryReturnsNullForAnUnreviewedCombinationOfExistingEntities() {
         assertNull(
             repository.findByBeerAndCalendarAndUser(
-                entityManager.getReference(BeerEntity::class.java, otherBeer.id),
+                entityManager.getReference(BeerEntity::class.java, requireNotNull(otherBeer.id)),
                 entityManager.getReference(CalendarEntity::class.java, secondCalendar.id),
                 entityManager.getReference(UserEntity::class.java, otherReviewer.id)
             )
@@ -222,9 +222,7 @@ class ReviewRepositoryIntegrationTest {
                 jpaVendorAdapter = HibernateJpaVendorAdapter()
                 setJpaPropertyMap(
                     mapOf(
-                        "hibernate.hbm2ddl.auto" to "create-drop",
-                        // RoleEntity has a @Length constraint on an enum; these tests exercise queries.
-                        "jakarta.persistence.validation.mode" to "none"
+                        "hibernate.hbm2ddl.auto" to "create-drop"
                     )
                 )
                 afterPropertiesSet()

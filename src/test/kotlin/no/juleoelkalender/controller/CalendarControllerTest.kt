@@ -6,6 +6,7 @@ import no.juleoelkalender.getCalendar
 import no.juleoelkalender.getCalendarWithBeer
 import no.juleoelkalender.model.Calendar
 import no.juleoelkalender.model.CalendarWithBeer
+import no.juleoelkalender.model.UpdateCalendarRequest
 import no.juleoelkalender.service.CalendarService
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
@@ -84,10 +85,10 @@ internal class CalendarControllerTest {
 
     @Test
     fun testUpdateCalendar() {
-        every { calendarService.update(any(), any()) } returns calendar
+        every { calendarService.update(any(), any<UpdateCalendarRequest>()) } returns calendar
         val calendar = testSubject.updateCalendar(
             calendar.id!!,
-            calendar
+            UpdateCalendarRequest(calendar.name, calendar.year, calendar.published, calendar.archived)
         )
 
         Assertions.assertAll(

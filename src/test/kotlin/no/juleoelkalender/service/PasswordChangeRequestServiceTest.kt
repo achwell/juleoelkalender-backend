@@ -63,7 +63,7 @@ internal class PasswordChangeRequestServiceTest {
     fun testGetPasswordChangeRequestById() {
         every { passwordChangeRequestRepository.findById(any()) } returns Optional.of(passwordChangeRequestEntity)
         val passwordChangeRequest = testSubject.getById(
-            passwordChangeRequestEntity.id
+            requireNotNull(passwordChangeRequestEntity.id)
         )
         assertAll(
             { assertNotNull(passwordChangeRequest) },
@@ -82,7 +82,7 @@ internal class PasswordChangeRequestServiceTest {
             pcr.email, ZonedDateTime.now()
         )
         val emailBody = slot<String>()
-        every { passwordChangeRequestRepository.save(any()) } returns passwordChangeRequestEntity
+        every { passwordChangeRequestRepository.save(match { it.id == null }) } returns passwordChangeRequestEntity
         every { emailService.sendSimpleMessage(any(), any(), any(), capture(emailBody)) } just Runs
         val newPasswordChangeRequest = testSubject.create(passwordChangeRequest)
         assertAll(
@@ -102,7 +102,7 @@ internal class PasswordChangeRequestServiceTest {
         every { passwordChangeRequestRepository.findById(any()) } returns Optional.of(passwordChangeRequestEntity)
         every { passwordChangeRequestRepository.save(any()) } returns passwordChangeRequestEntity
         val updatedCalendarToken = testSubject.update(
-            passwordChangeRequestEntity.id, passwordChangeRequest
+            requireNotNull(passwordChangeRequestEntity.id), passwordChangeRequest
         )
         assertAll(
             { assertNotNull(updatedCalendarToken) },
@@ -116,14 +116,14 @@ internal class PasswordChangeRequestServiceTest {
     fun testDeletePasswordChangeRequestExist() {
         every { passwordChangeRequestRepository.existsById(any()) } returns true
         every { passwordChangeRequestRepository.deleteById(any()) } just Runs
-        val deleted = testSubject.delete(passwordChangeRequestEntity.id)
+        val deleted = testSubject.delete(requireNotNull(passwordChangeRequestEntity.id))
         assertTrue(deleted)
     }
 
     @Test
     fun testDeletePasswordChangeRequestDontExist() {
         every { passwordChangeRequestRepository.existsById(any()) } returns false
-        val deleted = testSubject.delete(passwordChangeRequestEntity.id)
+        val deleted = testSubject.delete(requireNotNull(passwordChangeRequestEntity.id))
         assertFalse(deleted)
     }
 

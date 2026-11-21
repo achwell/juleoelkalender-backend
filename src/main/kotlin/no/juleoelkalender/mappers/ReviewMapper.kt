@@ -24,7 +24,7 @@ class ReviewMapper(
 
     override fun modelToEntity(model: Review): ReviewEntity {
         return ReviewEntity(
-            model.id!!, model.ratingLabel, model.ratingLooks,
+            model.id, model.ratingLabel, model.ratingLooks,
             model.ratingSmell, model.ratingTaste, model.ratingFeel,
             model.ratingOverall, model.comment, model.createdAt, ZonedDateTime.now(),
             beerMapper.modelToEntity(model.beer),

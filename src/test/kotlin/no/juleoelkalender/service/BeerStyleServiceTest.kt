@@ -53,7 +53,7 @@ internal class BeerStyleServiceTest {
 
     @Test
     fun testCreateBeerStyle() {
-        every { beerStyleRepository.save(any()) } returns beerStyleEntity
+        every { beerStyleRepository.save(match { it.id == null }) } returns beerStyleEntity
         val beerStyle = testSubject.create(this.beerStyle)
         Assertions.assertAll(
             { Assertions.assertNotNull(beerStyle) },

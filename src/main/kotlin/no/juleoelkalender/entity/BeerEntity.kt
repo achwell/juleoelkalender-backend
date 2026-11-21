@@ -23,7 +23,7 @@ import java.util.UUID
 @Entity
 @Table(name = "Beer")
 class BeerEntity(
-    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID,
+    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID?,
     @Basic @Column(name = "name", nullable = false) var name: @NotNull String,
     @Basic @Column(name = "style", nullable = false) var style: @NotNull String,
     @Basic @Column(name = "description") var description: String?,

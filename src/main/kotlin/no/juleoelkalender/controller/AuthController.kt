@@ -2,6 +2,7 @@ package no.juleoelkalender.controller
 
 import jakarta.mail.MessagingException
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.validation.Valid
 import no.juleoelkalender.model.AddTokenRequest
 import no.juleoelkalender.model.AuthenticationRequest
 import no.juleoelkalender.model.AuthenticationResponse
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.net.URISyntaxException
@@ -33,14 +35,15 @@ class AuthController(
     @PostMapping("/register")
     @PreAuthorize("isAnonymous()")
     @Throws(URISyntaxException::class, MessagingException::class)
-    fun register(@RequestBody request: RegisterRequest): ResponseEntity<AuthenticationResponse> {
+    @ResponseStatus(HttpStatus.CREATED)
+    fun register(@Valid @RequestBody request: RegisterRequest): ResponseEntity<AuthenticationResponse> {
         return ResponseEntity.created(URI("/login")).body(authenticationService.register(request))
     }
 
     @PostMapping("/authenticate")
     @PreAuthorize("isAnonymous()")
     fun authenticate(
-        @RequestBody request: AuthenticationRequest
+        @Valid @RequestBody request: AuthenticationRequest
     ): ResponseEntity<AuthenticationResponse> {
         return ResponseEntity.ok(authenticationService.authenticate(request))
     }
@@ -48,7 +51,7 @@ class AuthController(
     @PostMapping("/facebookauthenticate")
     @PreAuthorize("isAnonymous()")
     fun loginWithFacebook(
-        @RequestBody request: FacebookAuthenticationRequest
+        @Valid @RequestBody request: FacebookAuthenticationRequest
     ): ResponseEntity<AuthenticationResponse> {
         return ResponseEntity.ok(authenticationService.facebookAuthenticate(request))
     }
@@ -56,14 +59,14 @@ class AuthController(
     @PostMapping("/googleauthenticate")
     @PreAuthorize("isAnonymous()")
     fun loginWithGoogle(
-        @RequestBody request: GoogleAuthenticationRequest
+        @Valid @RequestBody request: GoogleAuthenticationRequest
     ): ResponseEntity<AuthenticationResponse> {
         return ResponseEntity.ok(authenticationService.googleAuthenticate(request))
     }
 
     @PostMapping("/addtoken")
     @PreAuthorize("isAnonymous()")
-    fun addtoken(@RequestBody request: AddTokenRequest): ResponseEntity<Void> {
+    fun addtoken(@Valid @RequestBody request: AddTokenRequest): ResponseEntity<Void> {
         authenticationService.addtoken(request)
         return ResponseEntity.ok().build()
     }

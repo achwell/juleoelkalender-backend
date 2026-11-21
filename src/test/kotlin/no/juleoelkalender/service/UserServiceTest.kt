@@ -107,7 +107,7 @@ internal class UserServiceTest {
         every { userRepository.findByEmailIgnoreCase(any()) } returns null
         every { roleRepository.findRoleEntityByName(any()) } returns roleEntityUser
         every { calendarTokenRepository.findCalendarTokenByToken(any()) } returns getCalendarTokenEntity()
-        every { userRepository.save(any()) } returns userEntity
+        every { userRepository.save(match { it.id == null }) } returns userEntity
         val user = testSubject.create(userMapper.entityToModel(userEntity))
         Assertions.assertAll(
             { Assertions.assertNotNull(user) },

@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 @Component
 class CalendarMapper(private val beerMapper: BeerMapper, private val calendarTokenMapper: CalendarTokenMapper) : BaseMapper<Calendar, CalendarEntity> {
     override fun entityToModel(entity: CalendarEntity): Calendar {
-        val beerCalendars = entity.beerCalendars.map { BeerCalendar(it.id, it.day, beerMapper.entityToModel(it.beer), calendarEntityToCalendar(it.calendar)) }.toSet()
+        val beerCalendars = entity.beerCalendars.map { BeerCalendar(requireNotNull(it.id), it.day, beerMapper.entityToModel(it.beer), calendarEntityToCalendar(it.calendar)) }.toSet()
         return Calendar(entity.id, entity.name, entity.year, entity.published, entity.archived, beerCalendars, calendarTokenMapper.entityToModel(entity.calendarToken))
     }
 

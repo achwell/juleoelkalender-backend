@@ -13,14 +13,15 @@ import jakarta.persistence.JoinTable
 import jakarta.persistence.ManyToMany
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import org.hibernate.validator.constraints.Length
+import jakarta.persistence.UniqueConstraint
+import no.juleoelkalender.model.RoleName
 import java.util.UUID
 
 @Entity
-@Table(name = "Role")
+@Table(name = "Role", uniqueConstraints = [UniqueConstraint(name = "uq_role_name", columnNames = ["name"])])
 class RoleEntity(
     @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID,
-    @Column(unique = true, nullable = false) @Enumerated(EnumType.STRING) var name: @Length(min = 1, max = 50) RoleNameEntity,
+    @Column(nullable = false) @Enumerated(EnumType.STRING) var name: RoleName,
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "roles_authorities",

@@ -32,6 +32,7 @@ internal class CalendarTokenServiceTest {
     @BeforeEach
     fun setUp() {
         calendarTokenEntity = getCalendarTokenEntity()
+        every { calendarTokenRepository.lockActiveTokens() } returns listOf(calendarTokenEntity)
         testSubject = CalendarTokenServiceImpl(calendarTokenRepository, calendarTokenMapper)
     }
 
@@ -48,7 +49,7 @@ internal class CalendarTokenServiceTest {
     @Test
     fun testGetCalendarTokenById() {
         every { calendarTokenRepository.findById(any()) } returns Optional.of(calendarTokenEntity)
-        val calendarToken = testSubject.getById(calendarTokenEntity.id)
+        val calendarToken = testSubject.getById(requireNotNull(calendarTokenEntity.id))
         assertAll(
             { assertNotNull(calendarToken) },
             { assertEquals(calendarTokenEntity.id, calendarToken?.id) }
@@ -57,7 +58,7 @@ internal class CalendarTokenServiceTest {
 
     @Test
     fun testCreateCalendarToken() {
-        every { calendarTokenRepository.save(any()) } returns calendarTokenEntity
+        every { calendarTokenRepository.save(match { it.id == null }) } returns calendarTokenEntity
         val calendarToken = testSubject.create(
             calendarTokenMapper.entityToModel(
                 calendarTokenEntity
@@ -79,7 +80,7 @@ internal class CalendarTokenServiceTest {
         every { calendarTokenRepository.findById(any()) } returns Optional.of(calendarTokenEntity)
         every { calendarTokenRepository.save(any()) } returns calendarTokenMapper.modelToEntity(calendarToken)
 
-        val updatedCalendarToken = testSubject.update(calendarTokenEntity.id, calendarToken)
+        val updatedCalendarToken = testSubject.update(requireNotNull(calendarTokenEntity.id), calendarToken)
         assertAll(
             { assertNotNull(updatedCalendarToken) },
             { assertEquals(calendarTokenEntity.id, updatedCalendarToken?.id) },
@@ -94,34 +95,34 @@ internal class CalendarTokenServiceTest {
         val c = calendarTokenMapper.entityToModel(calendarTokenEntity)
         val calendarToken = CalendarToken(c.id, "UPDATED TOKEN", "UPDATED NAME", false)
         every { calendarTokenRepository.findById(any()) } returns Optional.of(calendarTokenEntity)
-        every { calendarTokenRepository.countByActiveTrueAndIdNot(calendarTokenEntity.id) } returns 0L
+        every { calendarTokenRepository.countByActiveTrueAndIdNot(requireNotNull(calendarTokenEntity.id)) } returns 0L
 
-        val thrown = assertThrows<ConflictException> { testSubject.update(calendarTokenEntity.id, calendarToken) }
+        val thrown = assertThrows<ConflictException> { testSubject.update(requireNotNull(calendarTokenEntity.id), calendarToken) }
         assertNotNull(thrown)
     }
 
     @Test
     fun testDeleteCalendarTokenExist() {
-        every { calendarTokenRepository.countByActiveTrueAndIdNot(calendarTokenEntity.id) } returns 1L
+        every { calendarTokenRepository.countByActiveTrueAndIdNot(requireNotNull(calendarTokenEntity.id)) } returns 1L
         every { calendarTokenRepository.existsById(any()) } returns true
         every { calendarTokenRepository.deleteById(any()) } just Runs
 
-        val deleted = testSubject.delete(calendarTokenEntity.id)
+        val deleted = testSubject.delete(requireNotNull(calendarTokenEntity.id))
         assertTrue(deleted)
     }
 
     @Test
     fun testDeleteCalendarTokenDontExist() {
-        every { calendarTokenRepository.countByActiveTrueAndIdNot(calendarTokenEntity.id) } returns 1L
+        every { calendarTokenRepository.countByActiveTrueAndIdNot(requireNotNull(calendarTokenEntity.id)) } returns 1L
         every { calendarTokenRepository.existsById(any()) } returns false
-        val deleted = testSubject.delete(calendarTokenEntity.id)
+        val deleted = testSubject.delete(requireNotNull(calendarTokenEntity.id))
         assertFalse(deleted)
     }
 
     @Test
     fun testDeleteCalendarTokenLastActive() {
-        every { calendarTokenRepository.countByActiveTrueAndIdNot(calendarTokenEntity.id) } returns 0L
-        val thrown = assertThrows<ConflictException> { testSubject.delete(calendarTokenEntity.id) }
+        every { calendarTokenRepository.countByActiveTrueAndIdNot(requireNotNull(calendarTokenEntity.id)) } returns 0L
+        val thrown = assertThrows<ConflictException> { testSubject.delete(requireNotNull(calendarTokenEntity.id)) }
         assertNotNull(thrown)
     }
 }

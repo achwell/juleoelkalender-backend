@@ -78,7 +78,7 @@ internal class BeerCalendarServiceTest {
     fun testCreateBeerCalendar() {
         every { beerRepository.getReferenceById(any()) } returns beerEntity
         every { calendarRepository.getReferenceById(any()) } returns calendarEntity
-        every { beerCalendarRepository.save(any()) } returns beerCalendarEntity
+        every { beerCalendarRepository.save(match { it.id == null }) } returns beerCalendarEntity
         val newBeerCalendar = testSubject.create(
             beerCalendarMapper.entityToModel(
                 beerCalendarEntity
@@ -115,14 +115,14 @@ internal class BeerCalendarServiceTest {
     fun testDeleteBeerCalendarExist() {
         every { beerCalendarRepository.existsById(any()) } returns true
         every { beerCalendarRepository.deleteById(any()) } just Runs
-        val deleted = testSubject.delete(beerCalendarEntity.id)
+        val deleted = testSubject.delete(requireNotNull(beerCalendarEntity.id))
         Assertions.assertTrue(deleted)
     }
 
     @Test
     fun testDeleteBeerCalendarDontExist() {
         every { beerCalendarRepository.existsById(any()) } returns false
-        val deleted = testSubject.delete(beerCalendarEntity.id)
+        val deleted = testSubject.delete(requireNotNull(beerCalendarEntity.id))
         Assertions.assertFalse(deleted)
     }
 
@@ -130,7 +130,7 @@ internal class BeerCalendarServiceTest {
     fun testMoveBeerCalendarUp() {
         val day = 12
         val beerCalendarEntity1 = BeerCalendarEntity(
-            beerCalendarEntity.id, day,
+            requireNotNull(beerCalendarEntity.id), day,
             beerEntity, calendarEntity
         )
         val beerCalendarEntity2 = BeerCalendarEntity(
@@ -140,9 +140,9 @@ internal class BeerCalendarServiceTest {
         every { beerCalendarRepository.findByDayAndCalendar_Id(day, any()) } returns beerCalendarEntity1
         every { beerCalendarRepository.findByDayAndCalendar_Id(beerCalendarEntity2.day, any()) } returns beerCalendarEntity2
         every { beerCalendarRepository.save(beerCalendarEntity1) } returns beerCalendarEntity2
-        every { beerCalendarRepository.save(beerCalendarEntity2) } returns beerCalendarEntity1
+        every { beerCalendarRepository.flush() } just Runs
         try {
-            testSubject.moveBeerCalendar(beerCalendarEntity.id, day, Direction.UP)
+            testSubject.moveBeerCalendar(requireNotNull(beerCalendarEntity.id), day, Direction.UP)
         } catch (e: Exception) {
             fail("Should not get exception, but got ${e.javaClass.name}")
         }
@@ -152,7 +152,7 @@ internal class BeerCalendarServiceTest {
     fun testMoveBeerCalendarDown() {
         val day = 12
         val beerCalendarEntity1 = BeerCalendarEntity(
-            beerCalendarEntity.id, day,
+            requireNotNull(beerCalendarEntity.id), day,
             beerEntity, calendarEntity
         )
         val beerCalendarEntity2 = BeerCalendarEntity(
@@ -162,9 +162,9 @@ internal class BeerCalendarServiceTest {
         every { beerCalendarRepository.findByDayAndCalendar_Id(day, any()) } returns beerCalendarEntity1
         every { beerCalendarRepository.findByDayAndCalendar_Id(beerCalendarEntity2.day, any()) } returns beerCalendarEntity2
         every { beerCalendarRepository.save(beerCalendarEntity1) } returns beerCalendarEntity2
-        every { beerCalendarRepository.save(beerCalendarEntity2) } returns beerCalendarEntity1
+        every { beerCalendarRepository.flush() } just Runs
         try {
-            testSubject.moveBeerCalendar(beerCalendarEntity.id, day, Direction.DOWN)
+            testSubject.moveBeerCalendar(requireNotNull(beerCalendarEntity.id), day, Direction.DOWN)
         } catch (e: Exception) {
             fail("Should not get exception, but got ${e.javaClass.name}")
         }

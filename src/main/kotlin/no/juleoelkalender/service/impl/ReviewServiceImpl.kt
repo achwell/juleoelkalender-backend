@@ -12,6 +12,7 @@ import no.juleoelkalender.model.Calendar
 import no.juleoelkalender.model.Review
 import no.juleoelkalender.model.ReviewData
 import no.juleoelkalender.model.ReviewWithUser
+import no.juleoelkalender.model.UpdateReviewRequest
 import no.juleoelkalender.model.UserWithoutChildren
 import no.juleoelkalender.repository.BeerRepository
 import no.juleoelkalender.repository.CalendarRepository
@@ -20,9 +21,11 @@ import no.juleoelkalender.repository.UserRepository
 import no.juleoelkalender.service.LocalesService
 import no.juleoelkalender.service.ReviewService
 import no.juleoelkalender.utils.ExcelGenerator
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.InsufficientAuthenticationException
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.ZonedDateTime
 import java.util.UUID
 
@@ -35,6 +38,7 @@ class ReviewServiceImpl(
     private val localesService: LocalesService
 ) : BaseServiceImpl<UUID, Review, ReviewEntity>(reviewRepository, mapper), ReviewService {
 
+    @get:Transactional(readOnly = true)
     override val reviewsWithUser: Set<ReviewWithUser>
         get() {
             val calendarTokenId = currentUsersActiveCalendarTokenId() ?: return emptySet()
@@ -47,6 +51,7 @@ class ReviewServiceImpl(
                 .toSet()
         }
 
+    @Transactional(readOnly = true)
     override fun getReviewByCalendarBeerAndReviewer(calendarId: UUID, beerId: UUID, reviewerId: UUID): Review {
         val beerEntity = beerRepository.getReferenceById(beerId)
         val calendarEntity = calendarRepository.getReferenceById(calendarId)
@@ -57,7 +62,7 @@ class ReviewServiceImpl(
     }
 
     override fun preCreate(model: Review): ReviewEntity {
-        val reviewEntity = mapper.modelToEntity(model)
+        val reviewEntity = mapper.modelToEntity(model).apply { id = null }
         currentUser()?.let { user ->
             reviewEntity.user = user
         }
@@ -73,7 +78,26 @@ class ReviewServiceImpl(
         validateDeleteAccess(review)
     }
 
-    override fun mapModelToEntity(model: Review, entity: ReviewEntity) {
+    @Transactional
+    override fun update(id: UUID, request: UpdateReviewRequest): Review? = updateEntity(id) {
+        val authentication = SecurityContextHolder.getContext().authentication
+        if (authentication?.authorities.orEmpty().none { authority -> authority.authority == "review:update_other" } &&
+            authentication?.name?.equals(it.user.email, ignoreCase = true) != true
+        ) {
+            throw AccessDeniedException("Ikke lov å oppdatere andres anmeldelser")
+        }
+        applyUpdate(request, it)
+    }
+
+    override fun mapModelToEntity(model: Review, entity: ReviewEntity) =
+        applyUpdate(
+            UpdateReviewRequest(
+                model.ratingLabel, model.ratingLooks, model.ratingSmell, model.ratingTaste,
+                model.ratingFeel, model.ratingOverall, model.comment
+            ), entity
+        )
+
+    private fun applyUpdate(model: UpdateReviewRequest, entity: ReviewEntity) {
         entity.comment = model.comment
         entity.ratingFeel = model.ratingFeel
         entity.ratingLabel = model.ratingLabel
@@ -83,6 +107,7 @@ class ReviewServiceImpl(
         entity.ratingTaste = model.ratingTaste
     }
 
+    @Transactional(readOnly = true)
     override fun getReviewDataByBeerId(beerId: UUID): Set<ReviewData> {
         val beerEntity = beerRepository.findById(beerId).orElse(null) ?: return emptySet()
         val allReviewsByCalendar = reviewRepository.findByBeer_Id(beerId).map(mapper::entityToModel).groupBy { it.calendar.id }
@@ -116,6 +141,7 @@ class ReviewServiceImpl(
         return average
     }
 
+    @Transactional(readOnly = true)
     override fun getReviewsXlsx(locale: String): ByteArray {
         val headers = arrayOf(
             localesService.getString(locale, "pages.totalreviews.calendar.year"),

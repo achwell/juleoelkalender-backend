@@ -8,6 +8,8 @@ import no.juleoelkalender.getBeerWithCalendarDayAndReview
 import no.juleoelkalender.model.Beer
 import no.juleoelkalender.model.BeerWithCalendarAndDay
 import no.juleoelkalender.model.BeerWithCalendarDayAndReview
+import no.juleoelkalender.model.CreateBeerRequest
+import no.juleoelkalender.model.UpdateBeerRequest
 import no.juleoelkalender.service.BeerService
 import no.juleoelkalender.service.LocalesService
 import org.junit.jupiter.api.Assertions
@@ -192,7 +194,13 @@ internal class BeerControllerTest {
     @Throws(URISyntaxException::class)
     fun testCreateBeer() {
         every { beerService.create(any()) } returns beer
-        val beer = testSubject.createBeer(this.beer)
+        val request = this.beer.run {
+            CreateBeerRequest(
+                name, style, description, abv, ibu, ebc, recipe, untapped, brewedDate,
+                bottleDate, archived, brewer, createdDate, desiredDate
+            )
+        }
+        val beer = testSubject.createBeer(request)
 
         Assertions.assertAll(
             { Assertions.assertNotNull(beer) },
@@ -204,8 +212,8 @@ internal class BeerControllerTest {
 
     @Test
     fun testUpdateBeer() {
-        every { beerService.update(any(), any()) } returns beer
-        val beerCalendars = testSubject.updateBeer(beer.id, beer)
+        every { beerService.update(any(), any<UpdateBeerRequest>()) } returns beer
+        val beerCalendars = testSubject.updateBeer(beer.id, UpdateBeerRequest.from(beer))
 
         Assertions.assertAll(
             { Assertions.assertNotNull(beerCalendars) },

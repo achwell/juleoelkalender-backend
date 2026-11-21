@@ -19,7 +19,7 @@ import java.util.UUID
 @Entity
 @Table(name = "Device")
 class DeviceEntity(
-    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID,
+    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID?,
     @Basic @Column var mobileVendor: String,
     @Basic @Column var mobileModel: String,
     @Basic @Column(nullable = false) var mobile: Boolean = false,

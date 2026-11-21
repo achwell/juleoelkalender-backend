@@ -12,6 +12,7 @@ import jakarta.persistence.JoinTable
 import jakarta.persistence.ManyToMany
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import jakarta.persistence.UniqueConstraint
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.SourceType
 import org.hibernate.annotations.UpdateTimestamp
@@ -19,9 +20,9 @@ import java.time.ZonedDateTime
 import java.util.UUID
 
 @Entity
-@Table(name = "CalendarToken")
+@Table(name = "CalendarToken", uniqueConstraints = [UniqueConstraint(name = "uq_calendar_token_token", columnNames = ["token"])])
 class CalendarTokenEntity(
-    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID,
+    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID?,
     @Basic @Column(name = "token", nullable = false) var token: String,
     @Basic @Column(name = "name", nullable = false) var name: String,
     @Basic @Column(name = "active", nullable = false) var active: Boolean = false,

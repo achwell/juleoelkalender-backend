@@ -1,9 +1,14 @@
 package no.juleoelkalender.controller
 
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import jakarta.validation.Valid
 import no.juleoelkalender.exception.NotFoundException
 import no.juleoelkalender.model.Beer
 import no.juleoelkalender.model.BeerWithCalendarAndDay
 import no.juleoelkalender.model.BeerWithCalendarDayAndReview
+import no.juleoelkalender.model.CreateBeerRequest
+import no.juleoelkalender.model.UpdateBeerRequest
 import no.juleoelkalender.service.BeerService
 import no.juleoelkalender.service.LocalesService
 import org.springframework.http.HttpHeaders
@@ -19,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.net.URISyntaxException
@@ -99,21 +105,25 @@ class BeerController(private val beerService: BeerService, private val localesSe
     @PostMapping
     @PreAuthorize("hasAuthority('beer:create')")
     @Throws(URISyntaxException::class)
-    fun createBeer(@RequestBody beer: Beer): ResponseEntity<Beer> {
-        return ResponseEntity.created(URI("/beers")).body(beerService.create(beer))
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createBeer(@Valid @RequestBody request: CreateBeerRequest): ResponseEntity<Beer> {
+        return ResponseEntity.created(URI("/beers")).body(beerService.create(request.toBeer()))
     }
 
     @PutMapping(path = ["/{id}"])
-    @PreAuthorize("hasAuthority('beer:update') or (#beer.email != authentication.principal.username and hasAuthority('beer:update_other'))")
-    fun updateBeer(@PathVariable id: UUID, @RequestBody beer: Beer): ResponseEntity<Beer> {
-        val updated = beerService.update(id, beer) ?: throw NotFoundException()
+    @PreAuthorize("hasAuthority('beer:update')")
+    fun updateBeer(@PathVariable id: UUID, @Valid @RequestBody request: UpdateBeerRequest): ResponseEntity<Beer> {
+        val updated = beerService.update(id, request) ?: throw NotFoundException()
         return ResponseEntity.ok(updated)
     }
 
     @DeleteMapping(path = ["/{id}"])
     @PreAuthorize("hasAuthority('beer:delete')")
-    fun deleteBeer(@PathVariable id: UUID): ResponseEntity<Boolean> {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "204", description = "Ølet er slettet.", content = [Content()])
+    @ApiResponse(responseCode = "409", description = "Ølet er plassert i en kalender.", content = [Content()])
+    fun deleteBeer(@PathVariable id: UUID): ResponseEntity<Void> {
         beerService.delete(id)
-        return ResponseEntity(HttpStatus.NO_CONTENT)
+        return ResponseEntity.noContent().build()
     }
 }

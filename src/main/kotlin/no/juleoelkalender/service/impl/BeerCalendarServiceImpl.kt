@@ -4,13 +4,15 @@ import no.juleoelkalender.entity.BeerCalendarEntity
 import no.juleoelkalender.exception.NotFoundException
 import no.juleoelkalender.mappers.BeerCalendarMapper
 import no.juleoelkalender.model.BeerCalendar
+import no.juleoelkalender.model.CreateBeerCalendarRequest
 import no.juleoelkalender.model.Direction
+import no.juleoelkalender.model.UpdateBeerCalendarRequest
 import no.juleoelkalender.repository.BeerCalendarRepository
 import no.juleoelkalender.repository.BeerRepository
 import no.juleoelkalender.repository.CalendarRepository
 import no.juleoelkalender.service.BeerCalendarService
 import org.springframework.stereotype.Service
-import java.util.Objects
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @Service
@@ -19,48 +21,47 @@ class BeerCalendarServiceImpl(
     private val calendarRepository: CalendarRepository, mapper: BeerCalendarMapper
 ) : BaseServiceImpl<UUID, BeerCalendar, BeerCalendarEntity>(beerCalendarRepository, mapper), BeerCalendarService {
 
-    override fun preCreate(model: BeerCalendar): BeerCalendarEntity {
-        return mapper.modelToEntity(model).apply {
-            beer = beerRepository.getReferenceById(model.beer.id)
-            calendar = calendarRepository.getReferenceById(model.calendar.id!!)
-        }
-    }
+    @Transactional
+    override fun create(request: CreateBeerCalendarRequest): BeerCalendar =
+        mapper.entityToModel(repository.save(newPlacement(request.calendarId, request.beerId, request.day)))
 
-    override fun mapModelToEntity(model: BeerCalendar, entity: BeerCalendarEntity) {
-        entity.calendar = calendarRepository.getReferenceById(model.calendar.id!!)
-        entity.beer = beerRepository.getReferenceById(model.beer.id)
+    override fun preCreate(model: BeerCalendar): BeerCalendarEntity =
+        newPlacement(requireNotNull(model.calendar.id), model.beer.id, model.day)
+
+    private fun newPlacement(calendarId: UUID, beerId: UUID, day: Int) = BeerCalendarEntity(
+        null, day, beerRepository.getReferenceById(beerId), calendarRepository.getReferenceById(calendarId)
+    )
+
+    @Transactional
+    override fun update(id: UUID, request: UpdateBeerCalendarRequest): BeerCalendar? =
+        updateEntity(id) { applyUpdate(request, it) }
+
+    override fun mapModelToEntity(model: BeerCalendar, entity: BeerCalendarEntity) =
+        applyUpdate(UpdateBeerCalendarRequest(requireNotNull(model.calendar.id), model.beer.id, model.day), entity)
+
+    private fun applyUpdate(model: UpdateBeerCalendarRequest, entity: BeerCalendarEntity) {
+        entity.calendar = calendarRepository.getReferenceById(model.calendarId)
+        entity.beer = beerRepository.getReferenceById(model.beerId)
         entity.day = model.day
     }
 
+    @Transactional
     override fun moveBeerCalendar(calendarId: UUID, day: Int, direction: Direction) {
-        val beerCalendar1 = beerCalendarRepository.findByDayAndCalendar_Id(
-            day,
-            calendarId
-        )
-        if (beerCalendar1 == null) {
-            throw NotFoundException("BeerCalendar with id $day not found")
+        val source = beerCalendarRepository.findByDayAndCalendar_Id(day, calendarId)
+            ?: throw NotFoundException("BeerCalendar with id $day not found")
+        val targetDay = when (direction) {
+            Direction.UP -> if (day > 1) day - 1 else return
+            Direction.DOWN -> if (day < 24) day + 1 else return
         }
-        if (Objects.requireNonNull(direction) == Direction.UP) {
-            if (day > 1) {
-                beerCalendar1.day = day - 1
-                val beerCalendarEntity = beerCalendarRepository.findByDayAndCalendar_Id(day - 1, calendarId)
-                if (beerCalendarEntity != null) {
-                    beerCalendarEntity.day = day
-                    repository.save(beerCalendarEntity)
-                }
-                repository.save(beerCalendar1)
-            }
-        } else if (direction == Direction.DOWN) {
-            if (day >= 24) {
-                return
-            }
-            beerCalendar1.day = day + 1
-            val beerCalendarEntity = beerCalendarRepository.findByDayAndCalendar_Id(day + 1, calendarId)
-            if (beerCalendarEntity != null) {
-                beerCalendarEntity.day = day
-                repository.save(beerCalendarEntity)
-            }
-            repository.save(beerCalendar1)
+        val target = beerCalendarRepository.findByDayAndCalendar_Id(targetDay, calendarId)
+        if (target != null) {
+            // Park the source outside the public day range until the target has moved.
+            source.day = 0
+            repository.flush()
+            target.day = day
+            repository.flush()
         }
+        source.day = targetDay
+        repository.save(source)
     }
 }

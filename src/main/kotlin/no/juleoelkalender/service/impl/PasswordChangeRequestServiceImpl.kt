@@ -5,10 +5,12 @@ import no.juleoelkalender.config.MailProperties
 import no.juleoelkalender.entity.PasswordChangeRequestEntity
 import no.juleoelkalender.mappers.PasswordChangeRequestMapper
 import no.juleoelkalender.model.PasswordChangeRequest
+import no.juleoelkalender.model.UpdatePasswordChangeRequest
 import no.juleoelkalender.repository.PasswordChangeRequestRepository
 import no.juleoelkalender.service.EmailService
 import no.juleoelkalender.service.PasswordChangeRequestService
 import no.juleoelkalender.utils.ResourceReader
+import no.juleoelkalender.utils.afterCommit
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -42,18 +44,27 @@ class PasswordChangeRequestServiceImpl(
             .replace($$"${email}", pcr.email)
             .replace($$"${token}", pcr.token)
             .replace($$"${expires}", DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").format(expires))
-        try {
-            emailService.sendSimpleMessage(
-                mailProperties.from!!, pcr.email,
-                "Glemt passord på Juleølkalender", mailContent
-            )
-        } catch (e: MessagingException) {
-            log.error("Error sending mail", e)
+        afterCommit {
+            try {
+                emailService.sendSimpleMessage(
+                    mailProperties.from!!, pcr.email,
+                    "Glemt passord på Juleølkalender", mailContent
+                )
+            } catch (e: MessagingException) {
+                log.error("Error sending mail", e)
+            }
         }
-        return mapper.modelToEntity(pcr)
+        return mapper.modelToEntity(pcr).apply { id = null }
     }
 
-    override fun mapModelToEntity(model: PasswordChangeRequest, entity: PasswordChangeRequestEntity) {
+    @Transactional
+    override fun update(id: UUID, request: UpdatePasswordChangeRequest): PasswordChangeRequest? =
+        updateEntity(id) { applyUpdate(request, it) }
+
+    override fun mapModelToEntity(model: PasswordChangeRequest, entity: PasswordChangeRequestEntity) =
+        applyUpdate(UpdatePasswordChangeRequest(model.token, model.email), entity)
+
+    private fun applyUpdate(model: UpdatePasswordChangeRequest, entity: PasswordChangeRequestEntity) {
         entity.token = model.token
         entity.email = model.email
     }

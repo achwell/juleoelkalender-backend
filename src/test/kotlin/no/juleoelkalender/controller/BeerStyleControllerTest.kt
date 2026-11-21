@@ -4,6 +4,7 @@ import io.mockk.every
 import io.mockk.mockk
 import no.juleoelkalender.getBeerStyle
 import no.juleoelkalender.model.BeerStyle
+import no.juleoelkalender.model.UpdateBeerStyleRequest
 import no.juleoelkalender.service.BeerStyleService
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
@@ -68,8 +69,8 @@ internal class BeerStyleControllerTest {
 
     @Test
     fun testUpdateBeerStyle() {
-        every { beerStyleService.update(any(), any()) } returns beerStyle
-        val beerCalendars = testSubject.updateBeerStyle(beerStyle.id!!, beerStyle)
+        every { beerStyleService.update(any(), any<UpdateBeerStyleRequest>()) } returns beerStyle
+        val beerCalendars = testSubject.updateBeerStyle(beerStyle.id!!, UpdateBeerStyleRequest(beerStyle.name))
 
         Assertions.assertAll(
             { Assertions.assertNotNull(beerCalendars) },
