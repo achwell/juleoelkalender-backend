@@ -20,7 +20,7 @@ import java.util.UUID
 @Entity
 @Table(name = "Review", uniqueConstraints = [UniqueConstraint(columnNames = ["beerId", "calendarId", "reviewerId"])])
 class ReviewEntity(
-    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID,
+    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID?,
     @Basic @Column(name = "ratingLabel", nullable = false) var ratingLabel: Double,
     @Basic @Column(name = "ratingLooks", nullable = false) var ratingLooks: Double,
     @Basic @Column(name = "ratingSmell", nullable = false) var ratingSmell: Double,

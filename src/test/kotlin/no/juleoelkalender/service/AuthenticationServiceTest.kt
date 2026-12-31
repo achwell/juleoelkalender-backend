@@ -11,7 +11,6 @@ import no.juleoelkalender.config.MailProperties
 import no.juleoelkalender.entity.AuthorityEntity
 import no.juleoelkalender.entity.CalendarTokenEntity
 import no.juleoelkalender.entity.RoleEntity
-import no.juleoelkalender.entity.RoleNameEntity
 import no.juleoelkalender.entity.UserEntity
 import no.juleoelkalender.exception.InvalidTokenException
 import no.juleoelkalender.getAuthorityEntityUser
@@ -33,6 +32,8 @@ import no.juleoelkalender.model.AddTokenRequest
 import no.juleoelkalender.model.AuthenticationRequest
 import no.juleoelkalender.model.AuthenticationResponse
 import no.juleoelkalender.model.RegisterRequest
+import no.juleoelkalender.model.RoleName
+import no.juleoelkalender.model.User
 import no.juleoelkalender.model.externalauth.FacebookAuthenticationRequest
 import no.juleoelkalender.model.externalauth.FacebookPicture
 import no.juleoelkalender.model.externalauth.FacebookPictureData
@@ -293,7 +294,7 @@ internal class AuthenticationServiceTest {
         val token = buildToken(
             extraClaims = emptyMap<String, Any>(),
             username = userEntity.email,
-            authorities = listOf(SimpleGrantedAuthority(RoleNameEntity.ROLE_USER.name)),
+            authorities = listOf(SimpleGrantedAuthority(RoleName.ROLE_USER.name)),
             jwtKey = jwtKey,
             jwtExpiresTimeoutMs = jwtExpiresTimeoutMs
         )
@@ -365,7 +366,7 @@ internal class AuthenticationServiceTest {
             picture = FacebookPicture(FacebookPictureData(url = "https://example.com", height = 50, width = 50, isSilhouette = false))
         )
         every { userRepository.findByFacebookUserId(any()) } returns userEntity
-        every { userService.update(any(), any()) } returns userMapper.entityToModel(userEntity)
+        every { userService.update(any(), any<User>()) } returns userMapper.entityToModel(userEntity)
         every { authenticationManager.authenticate(any()) } returns UsernamePasswordAuthenticationToken("", "")
         every { userRepository.save(any()) } returns userEntity
 
@@ -390,7 +391,7 @@ internal class AuthenticationServiceTest {
         )
 
         every { userRepository.findByFacebookUserId(any()) } returns userEntity
-        every { userService.update(any(), any()) } returns userMapper.entityToModel(userEntity)
+        every { userService.update(any(), any<User>()) } returns userMapper.entityToModel(userEntity)
         every { authenticationManager.authenticate(any()) } returns UsernamePasswordAuthenticationToken("", "")
         every { userRepository.save(any()) } returns userEntity
 

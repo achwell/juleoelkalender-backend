@@ -95,7 +95,7 @@ internal class CalendarServiceTest {
 
     @Test
     fun testCreateCalendar() {
-        every { calendarRepository.save(any()) } returns calendarEntity
+        every { calendarRepository.save(match { it.id == null }) } returns calendarEntity
         val calendar = testSubject.create(calendarMapper.entityToModel(calendarEntity))
         Assertions.assertAll(
             { Assertions.assertNotNull(calendar) },

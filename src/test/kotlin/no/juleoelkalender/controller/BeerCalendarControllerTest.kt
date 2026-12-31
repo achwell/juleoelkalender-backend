@@ -7,7 +7,9 @@ import io.mockk.mockk
 import no.juleoelkalender.exception.NotFoundException
 import no.juleoelkalender.getBeerCalendar
 import no.juleoelkalender.model.BeerCalendar
+import no.juleoelkalender.model.CreateBeerCalendarRequest
 import no.juleoelkalender.model.Direction
+import no.juleoelkalender.model.UpdateBeerCalendarRequest
 import no.juleoelkalender.service.BeerCalendarService
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -74,9 +76,9 @@ internal class BeerCalendarControllerTest {
     @Test
     @Throws(URISyntaxException::class)
     fun testCreateBeerCalendar() {
-        every { beerCalendarService.create(any()) } returns beerCalendar
+        every { beerCalendarService.create(any<CreateBeerCalendarRequest>()) } returns beerCalendar
         val beerCalendars = testSubject.createBeerCalendar(
-            beerCalendar
+            CreateBeerCalendarRequest(requireNotNull(beerCalendar.calendar.id), beerCalendar.beer.id, beerCalendar.day)
         )
 
         assertAll(
@@ -106,10 +108,10 @@ internal class BeerCalendarControllerTest {
 
     @Test
     fun testUpdateBeerCalendar() {
-        every { beerCalendarService.update(any(), any()) } returns beerCalendar
+        every { beerCalendarService.update(any(), any<UpdateBeerCalendarRequest>()) } returns beerCalendar
         val beerCalendars = testSubject.updateBeerCalendar(
             beerCalendar.id,
-            beerCalendar
+            UpdateBeerCalendarRequest(requireNotNull(beerCalendar.calendar.id), beerCalendar.beer.id, beerCalendar.day)
         )
 
         assertAll(

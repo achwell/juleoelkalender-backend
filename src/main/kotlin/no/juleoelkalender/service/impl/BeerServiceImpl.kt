@@ -10,6 +10,7 @@ import no.juleoelkalender.mappers.UserWithoutChildrenMapper
 import no.juleoelkalender.model.Beer
 import no.juleoelkalender.model.BeerWithCalendarAndDay
 import no.juleoelkalender.model.BeerWithCalendarDayAndReview
+import no.juleoelkalender.model.UpdateBeerRequest
 import no.juleoelkalender.repository.BeerCalendarRepository
 import no.juleoelkalender.repository.BeerRepository
 import no.juleoelkalender.repository.BeerStyleRepository
@@ -22,6 +23,7 @@ import org.springframework.security.authentication.InsufficientAuthenticationExc
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import java.time.Month
 import java.time.ZonedDateTime
@@ -44,6 +46,7 @@ class BeerServiceImpl(
 ) : BaseServiceImpl<UUID, Beer, BeerEntity>(beerRepository, mapper),
     BeerService {
 
+    @Transactional(readOnly = true)
     override fun getBeersWithReviewByCalendarAndUser(calendarId: UUID, userId: UUID?): Set<BeerWithCalendarDayAndReview> {
         val calendarEntity = calendarRepository.getReferenceById(calendarId)
         val calendar = calendarMapper.entityToModel(calendarEntity)
@@ -61,6 +64,7 @@ class BeerServiceImpl(
         }.sortedBy { it.day }.toSet()
     }
 
+    @Transactional(readOnly = true)
     override fun getBeersWithCalendar(calendarId: UUID?, email: String?): Set<BeerWithCalendarAndDay> {
         val currentUserEmail = SecurityContextHolder.getContext().authentication?.principal as String?
         val calendarToken = currentUserEmail?.takeIf(String::isNotBlank)
@@ -93,6 +97,7 @@ class BeerServiceImpl(
         }.toSet()
     }
 
+    @Transactional(readOnly = true)
     override fun getBeersWithCalendarXlsx(calendarId: UUID?, email: String?, locale: String): ByteArray {
         val headers = arrayOf(
             localesService.getString(locale, "pages.beeradmin.beername"),
@@ -127,6 +132,7 @@ class BeerServiceImpl(
     override fun preCreate(model: Beer): BeerEntity {
         updateBeerStyles(model.style)
         val entity = mapper.modelToEntity(model)
+        entity.id = null
         val email = SecurityContextHolder.getContext().authentication?.principal as String?
         if (email != null) {
             val userEntity = userRepository.findByEmailIgnoreCase(email)
@@ -154,10 +160,7 @@ class BeerServiceImpl(
         }
     }
 
-    override fun preUpdate(model: Beer) {
-        updateBeerStyles(model.style)
-    }
-
+    @Transactional(readOnly = true)
     override fun getBeersWithCalendarAndReviewByDate(date: LocalDate): Set<BeerWithCalendarDayAndReview> {
         if (date.month != Month.DECEMBER) return emptySet()
 
@@ -190,6 +193,7 @@ class BeerServiceImpl(
 
     override fun countActiveBeers(): Long = beerRepository.countByArchivedFalse()
 
+    @Transactional(readOnly = true)
     override fun getNewestActiveBeer(): Beer? = beerRepository.findFirstByArchivedFalseOrderByCreatedDateDesc()
         ?.let(mapper::entityToModel)
 
@@ -199,7 +203,15 @@ class BeerServiceImpl(
         return calendarToken.firstOrNull(CalendarTokenEntity::active)
     }
 
-    override fun mapModelToEntity(model: Beer, entity: BeerEntity) {
+    @Transactional
+    override fun update(id: UUID, request: UpdateBeerRequest): Beer? =
+        updateEntity(id) { applyUpdate(request, it) }
+
+    override fun mapModelToEntity(model: Beer, entity: BeerEntity) =
+        applyUpdate(UpdateBeerRequest.from(model), entity)
+
+    private fun applyUpdate(model: UpdateBeerRequest, entity: BeerEntity) {
+        updateBeerStyles(model.style)
         entity.archived = model.archived
         entity.untapped = model.untapped
         entity.recipe = model.recipe

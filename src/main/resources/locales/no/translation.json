@@ -1,4 +1,8 @@
 {
+    "queryLoadError": {
+        "message": "Kunne ikke laste data. Prøv igjen.",
+        "retry": "Prøv igjen"
+    },
     "pages": {
         "403": {
             "header": "Du har ikke tilgang"

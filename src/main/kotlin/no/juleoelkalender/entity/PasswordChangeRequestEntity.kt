@@ -16,7 +16,7 @@ import java.util.UUID
 @Entity
 @Table(name = "PasswordChangeRequest")
 class PasswordChangeRequestEntity(
-    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID,
+    @Id @GeneratedValue(strategy = GenerationType.UUID) @Column(name = "id", updatable = false, nullable = false) var id: UUID?,
     @Basic @Column(name = "token", nullable = false) var token: String,
     @Basic @Column(name = "email", nullable = false) var email: String,
     @Basic @Column(name = "created", nullable = false) @CreationTimestamp(source = SourceType.DB) var created: ZonedDateTime,

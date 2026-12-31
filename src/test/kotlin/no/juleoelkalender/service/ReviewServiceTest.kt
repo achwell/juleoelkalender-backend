@@ -109,7 +109,7 @@ internal class ReviewServiceTest {
         SecurityContextHolder.setContext(securityContext)
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { userRepository.findByEmailIgnoreCase(any()) } returns userEntity
-        every { reviewRepository.findByCalendar_CalendarToken_Id(userEntity.calendarToken.first { it.active }.id) } returns listOf(reviewEntity)
+        every { reviewRepository.findByCalendar_CalendarToken_Id(requireNotNull(userEntity.calendarToken.first { it.active }.id)) } returns listOf(reviewEntity)
 
         val reviews = testSubject.reviewsWithUser
 
@@ -127,7 +127,7 @@ internal class ReviewServiceTest {
         SecurityContextHolder.setContext(securityContext)
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { userRepository.findByEmailIgnoreCase(any()) } returns null
-        every { reviewRepository.findByCalendar_CalendarToken_Id(userEntity.calendarToken.first { it.active }.id) } returns listOf(reviewEntity)
+        every { reviewRepository.findByCalendar_CalendarToken_Id(requireNotNull(userEntity.calendarToken.first { it.active }.id)) } returns listOf(reviewEntity)
 
         val reviews = testSubject.reviewsWithUser
         assertAll(
@@ -144,7 +144,7 @@ internal class ReviewServiceTest {
         SecurityContextHolder.setContext(securityContext)
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { userRepository.findByEmailIgnoreCase(any()) } returns userEntity
-        every { reviewRepository.findByCalendar_CalendarToken_Id(userEntity.calendarToken.first { it.active }.id) } returns listOf(reviewEntity, reviewEntity)
+        every { reviewRepository.findByCalendar_CalendarToken_Id(requireNotNull(userEntity.calendarToken.first { it.active }.id)) } returns listOf(reviewEntity, reviewEntity)
 
         val reviews = testSubject.reviewsWithUser
         assertAll(
@@ -172,7 +172,7 @@ internal class ReviewServiceTest {
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { userRepository.findByEmailIgnoreCase(any()) } returns userEntity
         every {
-            reviewRepository.findByCalendar_CalendarToken_Id(userEntity.calendarToken.first { it.active }.id)
+            reviewRepository.findByCalendar_CalendarToken_Id(requireNotNull(userEntity.calendarToken.first { it.active }.id))
         } returns listOf(newerReview, reviewEntity)
 
         val review = testSubject.reviewsWithUser.single()
@@ -185,7 +185,7 @@ internal class ReviewServiceTest {
     @Test
     fun testGetReviewById() {
         every { reviewRepository.findById(any()) } returns Optional.of(reviewEntity)
-        val review = testSubject.getById(reviewEntity.id)
+        val review = testSubject.getById(requireNotNull(reviewEntity.id))
         assertAll(
             { assertNotNull(review) },
             { Assertions.assertEquals(reviewEntity.id, review?.id) }
@@ -201,7 +201,7 @@ internal class ReviewServiceTest {
 
         val review = testSubject.getReviewByCalendarBeerAndReviewer(
             calendarEntity.id!!,
-            beerEntity.id,
+            requireNotNull(beerEntity.id),
             userEntity.id!!
         )
 
@@ -230,7 +230,7 @@ internal class ReviewServiceTest {
 
         val review = testSubject.getReviewByCalendarBeerAndReviewer(
             calendarEntity.id!!,
-            beerEntity.id,
+            requireNotNull(beerEntity.id),
             userEntity.id!!
         )
 
@@ -257,7 +257,7 @@ internal class ReviewServiceTest {
         SecurityContextHolder.setContext(securityContext)
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { userRepository.findByEmailIgnoreCase(any()) } returns userEntity
-        every { reviewRepository.save(any()) } returns reviewEntity
+        every { reviewRepository.save(match { it.id == null }) } returns reviewEntity
 
         val inactiveToken = getCalendarTokenEntity().apply {
             id = UUID.randomUUID()
@@ -287,7 +287,7 @@ internal class ReviewServiceTest {
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { SecurityContextHolder.getContext().authentication?.authorities } returns listOf(SimpleGrantedAuthority("review:delete"))
         every { reviewRepository.deleteById(any()) } just Runs
-        val deleted = testSubject.delete(reviewEntity.id)
+        val deleted = testSubject.delete(requireNotNull(reviewEntity.id))
         Assertions.assertTrue(deleted)
     }
 
@@ -303,7 +303,7 @@ internal class ReviewServiceTest {
         every { SecurityContextHolder.getContext().authentication?.authorities } returns listOf(SimpleGrantedAuthority("Feil Rolle"))
         val thrown = assertThrows(InsufficientAuthenticationException::class.java) {
             testSubject.delete(
-                reviewEntity.id
+                requireNotNull(reviewEntity.id)
             )
         }
         assertAll(
@@ -322,7 +322,7 @@ internal class ReviewServiceTest {
             )
         val thrown = assertThrows(InsufficientAuthenticationException::class.java) {
             testSubject.delete(
-                reviewEntity.id
+                requireNotNull(reviewEntity.id)
             )
         }
         assertAll(
@@ -343,7 +343,7 @@ internal class ReviewServiceTest {
         every { SecurityContextHolder.getContext().authentication?.principal } returns "other@user.no"
         every { SecurityContextHolder.getContext().authentication?.authorities } returns listOf(SimpleGrantedAuthority("review:delete_other"))
 
-        val deleted = testSubject.delete(reviewEntity.id)
+        val deleted = testSubject.delete(requireNotNull(reviewEntity.id))
 
         Assertions.assertTrue(deleted)
     }
@@ -351,10 +351,10 @@ internal class ReviewServiceTest {
     @Test
     fun getReviewDataByBeerId() {
         every { beerRepository.findById(any()) } returns Optional.of(beerEntity)
-        every { reviewRepository.findByBeer_Id(beerEntity.id) } returns listOf(reviewEntity)
+        every { reviewRepository.findByBeer_Id(requireNotNull(beerEntity.id)) } returns listOf(reviewEntity)
         every { calendarRepository.findById(any()) } returns Optional.of(calendarEntity)
 
-        val reviewData = testSubject.getReviewDataByBeerId(beerEntity.id)
+        val reviewData = testSubject.getReviewDataByBeerId(requireNotNull(beerEntity.id))
         verify(exactly = 0) { reviewRepository.findAll() }
 
         assertAll(
@@ -408,7 +408,7 @@ internal class ReviewServiceTest {
     fun testUpdate() {
         every { reviewRepository.findById(any()) } returns Optional.of(reviewEntity)
         every { reviewRepository.save(any()) } returns reviewEntity
-        val updated = testSubject.update(reviewEntity.id, reviewMapper.entityToModel(reviewEntity))
+        val updated = testSubject.update(requireNotNull(reviewEntity.id), reviewMapper.entityToModel(reviewEntity))
         assertNotNull(updated)
     }
 
@@ -421,7 +421,7 @@ internal class ReviewServiceTest {
         SecurityContextHolder.setContext(securityContext)
         every { SecurityContextHolder.getContext().authentication?.principal } returns userEntity.email
         every { userRepository.findByEmailIgnoreCase(any()) } returns userEntity
-        every { reviewRepository.findByCalendar_CalendarToken_Id(userEntity.calendarToken.first { it.active }.id) } returns listOf(reviewEntity)
+        every { reviewRepository.findByCalendar_CalendarToken_Id(requireNotNull(userEntity.calendarToken.first { it.active }.id)) } returns listOf(reviewEntity)
         val reviewsXlsx = testSubject.getReviewsXlsx("no")
         assertNotNull(reviewsXlsx)
     }

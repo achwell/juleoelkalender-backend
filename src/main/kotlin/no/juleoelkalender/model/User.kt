@@ -3,7 +3,9 @@ package no.juleoelkalender.model
 import com.fasterxml.jackson.annotation.JsonIgnore
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.Email
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import org.jspecify.annotations.NullMarked
 import org.springframework.security.core.GrantedAuthority
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -15,12 +17,14 @@ import java.util.UUID
 data class User(
     @field:Schema(description = "Identifikator for brukeren.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     var id: UUID?,
-    @field:NotNull var firstName: String,
+    @field:NotBlank @field:Size(max = 255) var firstName: String,
     @field:Schema(description = "Brukerens mellomnavn.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    var middleName: String?,
-    @field:NotNull var lastName: String, @field:NotNull @field:Email var email: String, @JsonIgnore var pwd: String,
+    @field:Size(max = 255) var middleName: String?,
+    @field:NotBlank @field:Size(max = 255) var lastName: String,
+    @field:Email @field:NotBlank @field:Size(max = 255) var email: String,
+    @JsonIgnore var pwd: String,
     @field:Schema(description = "Brukerens område.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    var area: String?,
+    @field:Size(max = 255) var area: String?,
     @field:NotNull var role: Role,
     @field:NotNull var locked: Boolean,
     @field:NotNull var beers: Set<Beer> = setOf(),

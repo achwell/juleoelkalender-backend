@@ -17,6 +17,7 @@ class DeviceServiceImpl(
     override fun preCreate(model: Device): DeviceEntity {
         val userId = requireNotNull(model.user.id) { "A user ID is required to create a device" }
         return mapper.modelToEntity(model).apply {
+            id = null
             user = userRepository.getReferenceById(userId)
         }
     }

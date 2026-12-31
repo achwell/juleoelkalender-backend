@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
 @Component
 class DeviceMapper(private val userWithoutChildrenMapper: UserWithoutChildrenMapper) : BaseMapper<Device, DeviceEntity> {
     override fun entityToModel(entity: DeviceEntity): Device = Device(
-        entity.id, entity.mobileVendor,
+        requireNotNull(entity.id), entity.mobileVendor,
         entity.mobileModel, entity.mobile, entity.osName,
         entity.osVersion, entity.browserName,
         entity.browserVersion,

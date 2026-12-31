@@ -10,7 +10,6 @@ import no.juleoelkalender.entity.DeviceEntity
 import no.juleoelkalender.entity.PasswordChangeRequestEntity
 import no.juleoelkalender.entity.ReviewEntity
 import no.juleoelkalender.entity.RoleEntity
-import no.juleoelkalender.entity.RoleNameEntity
 import no.juleoelkalender.entity.UserEntity
 import no.juleoelkalender.mappers.AuthorityMapper
 import no.juleoelkalender.mappers.BeerMapper
@@ -32,6 +31,7 @@ import no.juleoelkalender.model.Device
 import no.juleoelkalender.model.PasswordChangeRequest
 import no.juleoelkalender.model.RegisterRequest
 import no.juleoelkalender.model.Review
+import no.juleoelkalender.model.RoleName
 import no.juleoelkalender.model.UserWithoutChildren
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -495,7 +495,7 @@ fun getPasswordChangeRequestEntity() = PasswordChangeRequestEntity(id = password
 fun getPasswordChangeRequest(): PasswordChangeRequest {
     val passwordChangeRequestEntity: PasswordChangeRequestEntity = getPasswordChangeRequestEntity()
     return PasswordChangeRequest(
-        id = passwordChangeRequestEntity.id,
+        id = requireNotNull(passwordChangeRequestEntity.id),
         token = passwordChangeRequestEntity.token,
         email = passwordChangeRequestEntity.email,
         created = passwordChangeRequestEntity.created
@@ -508,7 +508,7 @@ fun getRegisterRequest() = RegisterRequest("TOKEN", "Ny", null, "Bruker", "first
 fun getDevice(): Device {
     val device: DeviceEntity = getDeviceEntity()
     return Device(
-        id = device.id,
+        id = requireNotNull(device.id),
         mobileVendor = device.mobileVendor,
         mobileModel = device.mobileModel,
         isMobile = device.mobile,
@@ -554,14 +554,14 @@ private val calendarTokenEntityInActive: CalendarTokenEntity
 
 fun getCalendarToken() = calendarTokenMapper.entityToModel(getCalendarTokenEntity())
 
-fun getAuthorityEntityUser() = AuthorityEntity(id = authorityId, name = RoleNameEntity.ROLE_USER.name, users = mutableSetOf())
+fun getAuthorityEntityUser() = AuthorityEntity(id = authorityId, name = RoleName.ROLE_USER.name, users = mutableSetOf())
 
 val authorityEntityMaster: AuthorityEntity
-    get() = AuthorityEntity(id = authorityId, name = RoleNameEntity.ROLE_MASTER.name, users = mutableSetOf())
+    get() = AuthorityEntity(id = authorityId, name = RoleName.ROLE_MASTER.name, users = mutableSetOf())
 
-fun getRoleEntityUser() = RoleEntity(id = roleId, name = RoleNameEntity.ROLE_USER, authorities = mutableSetOf(getAuthorityEntityUser()), users = mutableSetOf())
+fun getRoleEntityUser() = RoleEntity(id = roleId, name = RoleName.ROLE_USER, authorities = mutableSetOf(getAuthorityEntityUser()), users = mutableSetOf())
 
-fun getRoleEntityMaster() = RoleEntity(id = roleId, name = RoleNameEntity.ROLE_MASTER, authorities = mutableSetOf(authorityEntityMaster), users = mutableSetOf())
+fun getRoleEntityMaster() = RoleEntity(id = roleId, name = RoleName.ROLE_MASTER, authorities = mutableSetOf(authorityEntityMaster), users = mutableSetOf())
 
 fun getUserEntity(): UserEntity {
     val roleEntityUser: RoleEntity = getRoleEntityUser()

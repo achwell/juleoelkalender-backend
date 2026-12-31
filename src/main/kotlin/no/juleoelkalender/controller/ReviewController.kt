@@ -1,9 +1,11 @@
 package no.juleoelkalender.controller
 
+import jakarta.validation.Valid
 import no.juleoelkalender.exception.NotFoundException
 import no.juleoelkalender.model.Review
 import no.juleoelkalender.model.ReviewData
 import no.juleoelkalender.model.ReviewWithUser
+import no.juleoelkalender.model.UpdateReviewRequest
 import no.juleoelkalender.service.LocalesService
 import no.juleoelkalender.service.ReviewService
 import org.springframework.http.HttpHeaders
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.net.URISyntaxException
@@ -73,22 +76,24 @@ class ReviewController(private val reviewService: ReviewService, private val loc
     @PostMapping
     @PreAuthorize("hasAuthority('review:create')")
     @Throws(URISyntaxException::class)
-    fun createReview(@RequestBody review: Review): ResponseEntity<Review> {
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createReview(@Valid @RequestBody review: Review): ResponseEntity<Review> {
         return ResponseEntity.created(URI("/beer/reviews")).body(reviewService.create(review))
     }
 
     @PutMapping(path = ["/{id}"])
-    @PreAuthorize("hasAuthority('review:update') or (#review.user.email != authentication.principal.username and hasAuthority('review:update_other'))")
-    fun updateReview(@PathVariable id: UUID, @RequestBody review: Review): ResponseEntity<Review> {
-        val updated = reviewService.update(id, review)
+    @PreAuthorize("hasAnyAuthority('review:update', 'review:update_other')")
+    fun updateReview(@PathVariable id: UUID, @Valid @RequestBody request: UpdateReviewRequest): ResponseEntity<Review> {
+        val updated = reviewService.update(id, request)
             ?: throw NotFoundException("Review with id $id not found")
         return ResponseEntity.ok(updated)
     }
 
     @DeleteMapping(path = ["/{id}"])
     @PreAuthorize("hasAuthority('review:delete')")
-    fun deleteReview(@PathVariable id: UUID): ResponseEntity<Boolean> {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteReview(@PathVariable id: UUID): ResponseEntity<Void> {
         reviewService.delete(id)
-        return ResponseEntity(HttpStatus.NO_CONTENT)
+        return ResponseEntity.noContent().build()
     }
 }

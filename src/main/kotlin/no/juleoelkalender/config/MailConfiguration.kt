@@ -13,7 +13,8 @@ class MailConfiguration(
     @param:Value($$"${spring.mail.username}") private val username: String,
     @param:Value($$"${spring.mail.password}") private val password: String,
     @param:Value($$"${spring.mail.properties.mail.smtp.auth}") private val auth: Boolean,
-    @param:Value($$"${spring.mail.properties.mail.smtp.starttls.enable}") private val starttls: Boolean
+    @param:Value($$"${spring.mail.properties.mail.smtp.starttls.enable}") private val starttls: Boolean,
+    @param:Value($$"${spring.mail.properties.mail.debug:false}") private val debug: Boolean
 ) {
     @get:Bean
     val javaMailSender: JavaMailSender
@@ -27,7 +28,7 @@ class MailConfiguration(
             props["mail.transport.protocol"] = "smtp"
             props["mail.smtp.auth"] = auth
             props["mail.smtp.starttls.enable"] = starttls
-            props["mail.debug"] = "true"
+            props["mail.debug"] = debug.toString()
             return mailSender
         }
 }

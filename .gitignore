@@ -39,3 +39,6 @@ build/
 
 src/main/resources/application-*.yml
 /locales/no/missing.json
+/src/main/resources/application-prod.yaml
+/logs/juleoelkalender.log
+/juleoelkalender.log

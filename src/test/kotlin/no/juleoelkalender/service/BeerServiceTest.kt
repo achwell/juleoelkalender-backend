@@ -179,7 +179,7 @@ internal class BeerServiceTest {
     @Test
     fun testGetBeerById() {
         every { beerRepository.findById(any()) } returns Optional.of(beerEntity)
-        val beer = testSubject.getById(beerEntity.id)
+        val beer = testSubject.getById(beer.id)
 
         Assertions.assertAll(
             { Assertions.assertNotNull(beer) },
@@ -235,14 +235,14 @@ internal class BeerServiceTest {
             )
         every { beerRepository.existsById(any()) } returns true
         every { beerRepository.deleteById(any()) } just Runs
-        val deleted = testSubject.delete(beerEntity.id)
+        val deleted = testSubject.delete(beer.id)
         Assertions.assertTrue(deleted)
     }
 
     @Test
     fun testDeleteBeerDontExist() {
         every { beerRepository.existsById(any()) } returns false
-        val deleted = testSubject.delete(beerEntity.id)
+        val deleted = testSubject.delete(beer.id)
         Assertions.assertFalse(deleted)
     }
 
@@ -261,7 +261,7 @@ internal class BeerServiceTest {
         every { beerStyleRepository.findBeerStyleEntitiesByNameIgnoreCase(any()) } returns null
         every { beerStyleRepository.save(any()) } returns beerStyleEntity
 
-        val thrown = assertThrows<InsufficientAuthenticationException> { testSubject.delete(beerEntity.id) }
+        val thrown = assertThrows<InsufficientAuthenticationException> { testSubject.delete(beer.id) }
         Assertions.assertAll(
             { Assertions.assertNotNull(thrown) },
             { Assertions.assertEquals("Ikke lov å slette andres øl", thrown.message) }

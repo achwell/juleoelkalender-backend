@@ -1,8 +1,10 @@
 package no.juleoelkalender.controller
 
+import jakarta.validation.Valid
 import no.juleoelkalender.exception.NotFoundException
 import no.juleoelkalender.model.Calendar
 import no.juleoelkalender.model.CalendarWithBeer
+import no.juleoelkalender.model.UpdateCalendarRequest
 import no.juleoelkalender.service.CalendarService
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.net.URISyntaxException
@@ -47,7 +50,8 @@ class CalendarController(private val calendarService: CalendarService) {
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     @PreAuthorize("hasAuthority('calendar:create')")
     @Throws(URISyntaxException::class)
-    fun createCalendar(@RequestBody calendar: Calendar): ResponseEntity<Calendar> {
+    @ResponseStatus(HttpStatus.CREATED)
+    fun createCalendar(@Valid @RequestBody calendar: Calendar): ResponseEntity<Calendar> {
         return ResponseEntity.created(URI("/calendar")).body(calendarService.create(calendar))
     }
 
@@ -55,17 +59,18 @@ class CalendarController(private val calendarService: CalendarService) {
     @PreAuthorize("hasAuthority('calendar:update')")
     fun updateCalendar(
         @PathVariable id: UUID,
-        @RequestBody calendar: Calendar
+        @Valid @RequestBody request: UpdateCalendarRequest
     ): ResponseEntity<Calendar> {
-        val updated = calendarService.update(id, calendar)
+        val updated = calendarService.update(id, request)
             ?: throw NotFoundException("Calendar with id $id not found")
         return ResponseEntity.ok(updated)
     }
 
     @DeleteMapping(path = ["/{id}"])
     @PreAuthorize("hasAuthority('calendar:delete')")
-    fun deleteCalendar(@PathVariable id: UUID): ResponseEntity<Boolean> {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deleteCalendar(@PathVariable id: UUID): ResponseEntity<Void> {
         calendarService.delete(id)
-        return ResponseEntity(HttpStatus.NO_CONTENT)
+        return ResponseEntity.noContent().build()
     }
 }

@@ -26,7 +26,8 @@ class OpenApiSchemaTest {
         val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
         assertEquals(200, response.statusCode())
 
-        val schemas = JsonMapper().readTree(response.body()).path("components").path("schemas")
+        val document = JsonMapper().readTree(response.body())
+        val schemas = document.path("components").path("schemas")
         val beer = schemas.path("Beer")
         assertEquals("Et øl og informasjon om brygging, brygger og anmeldelser.", beer.path("description").asString())
         assertEquals("5.5", beer.path("properties").path("abv").path("example").asString())
@@ -50,6 +51,40 @@ class OpenApiSchemaTest {
         assertOptionalProperties(schemas, "GoogleAuthenticationRequest", "picture")
         assertOptionalProperties(schemas, "FacebookAuthenticationRequest", "middleName", "picture")
         assertOptionalProperties(schemas, "FacebookPicture", "data")
+
+        val placement = schemas.path("CreateBeerCalendarRequest")
+        assertEquals(setOf("calendarId", "beerId", "day"), requiredProperties(placement))
+        val day = placement.path("properties").path("day")
+        assertEquals(1, day.path("minimum").asInt())
+        assertEquals(24, day.path("maximum").asInt())
+        val placementResponses = document.path("paths").path("/api/v1/beercalendar").path("post").path("responses")
+        assertTrue(placementResponses.path("201").path("content").toString().contains("#/components/schemas/BeerCalendar"))
+        assertFalse(placementResponses.path("400").isMissingNode)
+        assertFalse(placementResponses.path("409").isMissingNode)
+        val deleteResponse = document.path("paths").path("/api/v1/beercalendar/{id}").path("delete").path("responses").path("204")
+        assertFalse(deleteResponse.isMissingNode)
+        assertTrue(deleteResponse.path("content").isMissingNode)
+        assertOptionalProperties(schemas, "CreateBeerRequest", "desiredDate")
+        val beerUpdate = schemas.path("UpdateBeerRequest").path("properties")
+        for (field in listOf("id", "brewer", "reviews", "createdDate")) {
+            assertTrue(beerUpdate.path(field).isMissingNode, "Unexpected update field $field")
+        }
+        val updateBody = document.path("paths").path("/api/v1/beer/{id}").path("put").path("requestBody")
+        assertTrue(updateBody.toString().contains("#/components/schemas/UpdateBeerRequest"))
+        val updateSchemas = mapOf(
+            "calendar" to "UpdateCalendarRequest",
+            "admin/calendartoken" to "UpdateCalendarTokenRequest",
+            "beerstyle" to "UpdateBeerStyleRequest",
+            "beercalendar" to "UpdateBeerCalendarRequest",
+            "review" to "UpdateReviewRequest",
+            "user" to "UpdateUserRequest",
+            "passwordchange" to "UpdatePasswordChangeRequest"
+        )
+        for ((route, schemaName) in updateSchemas) {
+            val body = document.path("paths").path("/api/v1/$route/{id}").path("put").path("requestBody")
+            assertTrue(body.toString().contains("#/components/schemas/$schemaName"))
+            assertTrue(schemas.path(schemaName).path("properties").path("id").isMissingNode)
+        }
 
         assertTrue(schemas.path("AuthenticationResponse").path("properties").path("user").toString().contains("#/components/schemas/User"))
         assertTrue(schemas.path("BeerWithCalendarAndDay").path("properties").path("calendar").toString().contains("#/components/schemas/Calendar"))
