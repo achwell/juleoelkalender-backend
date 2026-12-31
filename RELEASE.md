@@ -15,6 +15,28 @@ workflows, including this release workflow.
 Download the JAR from the GitHub release and deploy it manually to the server.
 The workflow does not modify the server.
 
+## Production configuration
+
+The local `prod-secrets.properties` file is Git-ignored and contains the JWT
+signing key and placeholders for the required database and mail settings.
+Replace the placeholders before deploying it to the server, keep it readable
+only by the application account, and back it up securely. Do not copy it into
+the JAR or commit it. The generated key is unique to this installation; changing
+an existing installation's key invalidates its previously issued JWTs.
+
+Start the application with the external file (use an absolute path on the
+server):
+
+```sh
+java -jar juleoelkalender-backend.jar \
+  --spring.config.additional-location=file:/path/to/prod-secrets.properties
+```
+
+The file includes optional CORS, frontend URL and SMTP port settings. The
+production profile enables SMTP authentication and STARTTLS; use an SMTP
+server that supports both. Database credentials must have the permissions
+needed for Flyway migrations.
+
 After a release, pull the workflow's version commits before pushing further
 changes. If `main` advances while a release is building, its atomic push will
 fail rather than overwrite newer commits; the newer push starts its own run.

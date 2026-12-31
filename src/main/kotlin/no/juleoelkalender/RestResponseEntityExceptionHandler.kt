@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.ServletWebRequest
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import java.sql.SQLException
 import org.hibernate.exception.ConstraintViolationException as DatabaseConstraintViolationException
 
 @RestControllerAdvice
@@ -37,13 +38,16 @@ class RestResponseEntityExceptionHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleBadRequest(ex: DataIntegrityViolationException, request: WebRequest): ResponseEntity<in Any>? {
-        val constraint = generateSequence<Throwable>(ex) { it.cause }
-            .filterIsInstance<DatabaseConstraintViolationException>()
-            .firstOrNull()?.constraintName
-            ?.substringAfterLast('.')?.trim('"', '`')
-        if (constraint != null && (constraint.equals(BEER_CALENDAR_SLOT_CONSTRAINT, ignoreCase = true) ||
-                    constraint.startsWith("${BEER_CALENDAR_SLOT_CONSTRAINT}_INDEX_", ignoreCase = true))
-        ) {
+        val causes = generateSequence<Throwable>(ex) { it.cause }.toList()
+        val constraint = causes.filterIsInstance<DatabaseConstraintViolationException>()
+            .firstOrNull()?.constraintName?.substringAfterLast('.')?.trim('"', '`')
+        val slotUniqueViolation = constraint != null && (
+            constraint.equals(BEER_CALENDAR_SLOT_CONSTRAINT, ignoreCase = true) ||
+                constraint.startsWith("${BEER_CALENDAR_SLOT_CONSTRAINT}_INDEX_", ignoreCase = true)
+            ) || causes.filterIsInstance<SQLException>().any { sql ->
+                sql.sqlState == "23505" && sql.message.orEmpty().contains(BEER_CALENDAR_SLOT_CONSTRAINT, ignoreCase = true)
+            }
+        if (slotUniqueViolation) {
             return handleExceptionInternal(ex, "Kalenderluka er allerede opptatt", HttpHeaders(), HttpStatus.CONFLICT, request)
         }
         if (constraint.equals(BEER_CALENDAR_BEER_FOREIGN_KEY, ignoreCase = true) &&
